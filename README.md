@@ -3,6 +3,7 @@
 [![ci](https://github.com/ZerosAndOnesLLC/rIDM/actions/workflows/ci.yml/badge.svg)](https://github.com/ZerosAndOnesLLC/rIDM/actions/workflows/ci.yml)
 [![conformance](https://github.com/ZerosAndOnesLLC/rIDM/actions/workflows/conformance.yml/badge.svg)](https://github.com/ZerosAndOnesLLC/rIDM/actions/workflows/conformance.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![Discord](https://img.shields.io/badge/chat-Discord-5865F2?logo=discord&logoColor=white)](https://discord.gg/VXCQvUSk4Q)
 
 A modern, multi-tenant Identity Management server: OpenID Connect provider, JWT issuer,
 user/group/role management, MFA, and identity brokering, with a bundled admin console and
@@ -222,6 +223,12 @@ and [`CHANGELOG.md`](CHANGELOG.md). The roadmap is in [`working-plan.md`](workin
 - [THREAT_MODEL.md](THREAT_MODEL.md): what rIDM protects, from whom, what stops each
   attack today, and what it leaves to the deployment.
 - [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+
+## Community
+
+Questions, ideas, or want to show what you're running rIDM on? Join the
+[Zeros and Ones Discord](https://discord.gg/VXCQvUSk4Q). Pick rIDM during onboarding to get the #ridm channel, or ask in the #help forum.
+Bugs and feature requests go in [GitHub issues](https://github.com/ZerosAndOnesLLC/rIDM/issues). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
