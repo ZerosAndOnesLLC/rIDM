@@ -336,9 +336,11 @@ pub struct AzureKeyVaultConfig {
     /// `AZURE_KEY_VAULT_KEY_VERSION`: pin a version (default the current one;
     /// the version used is recorded either way).
     pub key_version: Option<String>,
-    /// `AZURE_KEY_VAULT_ALGORITHM` (default `RSA-OAEP-256`; `A256KW` for an
-    /// AES key in a Managed HSM).
-    pub algorithm: String,
+    /// `AZURE_KEY_VAULT_ALGORITHM`. Unset: chosen from the key's type,
+    /// `A256KW` for an AES key in a Managed HSM (symmetric, so quantum-safe)
+    /// and `RSA-OAEP-256` for an RSA key. `RSA-OAEP` (SHA-1) still unwraps
+    /// older generations, but new ones are wrapped with `RSA-OAEP-256`.
+    pub algorithm: Option<String>,
     pub credential: AzureCredential,
 }
 
@@ -382,9 +384,10 @@ impl AzureKeyVaultConfig {
                 });
             }
         }
-        let algorithm =
-            optional("AZURE_KEY_VAULT_ALGORITHM").unwrap_or_else(|| "RSA-OAEP-256".into());
-        if !AZURE_ALGORITHMS.contains(&algorithm.as_str()) {
+        let algorithm = optional("AZURE_KEY_VAULT_ALGORITHM");
+        if let Some(algorithm) = &algorithm
+            && !AZURE_ALGORITHMS.contains(&algorithm.as_str())
+        {
             return Err(ConfigError::Invalid {
                 name: "AZURE_KEY_VAULT_ALGORITHM",
                 reason: format!("expected one of {}", AZURE_ALGORITHMS.join(", ")),

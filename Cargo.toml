@@ -57,7 +57,7 @@ webauthn-rs = { version = "=0.6.2", features = ["danger-allow-state-serialisatio
 webauthn-rs-proto = "=0.6.2"
 base64urlsafedata = "=0.6.2"
 chacha20poly1305 = "=0.11.0"
-sha2 = "=0.11.2"
+sha2 = "=0.11.3"
 hmac = "=0.13.0"
 rand = "=0.10.4"
 rustls = { version = "=0.23.46", default-features = false, features = ["aws-lc-rs", "std", "tls12"] }

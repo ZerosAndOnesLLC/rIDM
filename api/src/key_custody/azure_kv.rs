@@ -3,6 +3,12 @@
 //! is stored, with the algorithm, so rotating the key in Key Vault or
 //! changing `AZURE_KEY_VAULT_ALGORITHM` leaves older generations readable.
 //!
+//! Without `AZURE_KEY_VAULT_ALGORITHM`, the algorithm follows the key's type,
+//! read once from Key Vault: `A256KW` for an AES key in a Managed HSM, and
+//! `RSA-OAEP-256` for an RSA key. AES key wrap is symmetric, so a stored
+//! generation stays safe against a future quantum computer; an RSA-wrapped one
+//! does not, which is logged. `RSA-OAEP` (SHA-1) is only kept for unwrapping.
+//!
 //! A token comes from, in order: workload identity (`AZURE_FEDERATED_TOKEN_FILE`,
 //! as the AKS webhook sets it, or any cluster federated with Entra ID), a
 //! client secret, the App Service / Container Apps identity endpoint, or the
@@ -11,6 +17,7 @@
 use async_trait::async_trait;
 use ridm_core::providers::{KeyWrapper, ProviderError, WrappedKey};
 use serde_json::json;
+use tokio::sync::OnceCell;
 use url::Url;
 use zeroize::Zeroizing;
 
@@ -18,12 +25,18 @@ use super::config::{AzureCredential, AzureKeyVaultConfig};
 use super::http;
 
 const API_VERSION: &str = "7.4";
+/// RSA-OAEP with SHA-1: unwrap only. New generations use this instead.
+const RSA_OAEP_SHA1: &str = "RSA-OAEP";
+const RSA_OAEP_256: &str = "RSA-OAEP-256";
+const A256KW: &str = "A256KW";
 
 pub struct AzureKeyVault {
     http: reqwest::Client,
     config: AzureKeyVaultConfig,
     /// `https://vault.azure.net` and the like: what the token is for.
     resource: String,
+    /// The algorithm new generations are wrapped with, settled on first use.
+    wrap_alg: OnceCell<&'static str>,
 }
 
 impl AzureKeyVault {
@@ -32,7 +45,63 @@ impl AzureKeyVault {
             http: http::client(None)?,
             resource: resource_for(&config.vault_url),
             config: config.clone(),
+            wrap_alg: OnceCell::new(),
         })
+    }
+
+    /// The configured key, with its pinned version if any, plus `suffix`.
+    fn key_url(&self, suffix: Option<&str>) -> Result<Url, ProviderError> {
+        let mut url = format!(
+            "{}/keys/{}",
+            self.config.vault_url.as_str().trim_end_matches('/'),
+            self.config.key
+        );
+        for part in [self.config.key_version.as_deref(), suffix]
+            .into_iter()
+            .flatten()
+        {
+            url.push('/');
+            url.push_str(part);
+        }
+        let url = Url::parse(&url)
+            .map_err(|e| ProviderError::Configuration(format!("AZURE_KEY_VAULT_URL: {e}")))?;
+        Ok(with_query(url, &[("api-version", API_VERSION.into())]))
+    }
+
+    /// The algorithm to wrap with: the configured one, or one chosen from the
+    /// key's type (asked of Key Vault once).
+    async fn wrap_alg(&self, token: &str) -> Result<&'static str, ProviderError> {
+        self.wrap_alg
+            .get_or_try_init(|| async {
+                let alg = match self.config.algorithm.as_deref() {
+                    Some(configured) => configured_wrap_alg(configured)?,
+                    None => {
+                        let answer = http::json(
+                            self.http.get(self.key_url(None)?).bearer_auth(token),
+                            "azure key vault get key",
+                        )
+                        .await?;
+                        let kty = http::string(&answer, "/key/kty", "azure key vault get key")?;
+                        alg_for_key_type(kty).ok_or_else(|| {
+                            ProviderError::Configuration(format!(
+                                "Key Vault key type {kty} cannot wrap keys; use an RSA key or an \
+                                 AES key in a Managed HSM, or set AZURE_KEY_VAULT_ALGORITHM"
+                            ))
+                        })?
+                    }
+                };
+                if alg.starts_with("RSA") {
+                    tracing::warn!(
+                        algorithm = alg,
+                        "master-key generations are wrapped with RSA, which a future quantum \
+                         computer could unwrap from a stored copy; an AES key in a Managed HSM \
+                         (A256KW) avoids that"
+                    );
+                }
+                Ok(alg)
+            })
+            .await
+            .copied()
     }
 
     async fn token(&self) -> Result<Zeroizing<String>, ProviderError> {
@@ -124,6 +193,34 @@ impl AzureKeyVault {
     }
 }
 
+/// A configured `AZURE_KEY_VAULT_ALGORITHM` as the algorithm to wrap with.
+/// `RSA-OAEP` (SHA-1) is moved to `RSA-OAEP-256`: same key, stronger padding.
+fn configured_wrap_alg(configured: &str) -> Result<&'static str, ProviderError> {
+    if configured == RSA_OAEP_SHA1 {
+        tracing::warn!(
+            "AZURE_KEY_VAULT_ALGORITHM=RSA-OAEP (SHA-1) only unwraps older generations; \
+             new ones are wrapped with RSA-OAEP-256"
+        );
+        return Ok(RSA_OAEP_256);
+    }
+    super::config::AZURE_ALGORITHMS
+        .iter()
+        .find(|a| **a == configured)
+        .copied()
+        .ok_or_else(|| {
+            ProviderError::Configuration(format!("AZURE_KEY_VAULT_ALGORITHM: {configured}"))
+        })
+}
+
+/// The wrap algorithm for a Key Vault key type (`kty`), if it can wrap.
+fn alg_for_key_type(kty: &str) -> Option<&'static str> {
+    match kty {
+        "oct" | "oct-HSM" => Some(A256KW),
+        "RSA" | "RSA-HSM" => Some(RSA_OAEP_256),
+        _ => None,
+    }
+}
+
 fn with_query(mut url: Url, pairs: &[(&str, String)]) -> Url {
     url.query_pairs_mut()
         .extend_pairs(pairs.iter().map(|(k, v)| (k, v.as_str())));
@@ -153,23 +250,12 @@ impl KeyWrapper for AzureKeyVault {
         // Neither RSA-OAEP nor AES key wrap takes additional data; the
         // generation is bound by the stored key id.
         let token = self.token().await?;
-        let mut url = format!(
-            "{}/keys/{}",
-            self.config.vault_url.as_str().trim_end_matches('/'),
-            self.config.key
-        );
-        if let Some(version) = &self.config.key_version {
-            url.push('/');
-            url.push_str(version);
-        }
-        url.push_str("/wrapkey");
-        let url = Url::parse(&url)
-            .map_err(|e| ProviderError::Configuration(format!("AZURE_KEY_VAULT_URL: {e}")))?;
+        let alg = self.wrap_alg(token.as_str()).await?;
         let answer = http::json(
             self.http
-                .post(with_query(url, &[("api-version", API_VERSION.into())]))
+                .post(self.key_url(Some("wrapkey"))?)
                 .bearer_auth(token.as_str())
-                .json(&json!({ "alg": self.config.algorithm, "value": http::b64url(key) })),
+                .json(&json!({ "alg": alg, "value": http::b64url(key) })),
             "azure key vault wrapkey",
         )
         .await?;
@@ -180,7 +266,7 @@ impl KeyWrapper for AzureKeyVault {
             "azure key vault wrapkey",
         )?;
         Ok(WrappedKey {
-            key_ref: format!("{kid}#{}", self.config.algorithm),
+            key_ref: format!("{kid}#{alg}"),
             wrapped: wrapped.to_vec(),
         })
     }
@@ -220,6 +306,23 @@ impl KeyWrapper for AzureKeyVault {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn key_type_picks_the_wrap_algorithm() {
+        assert_eq!(alg_for_key_type("oct-HSM"), Some("A256KW"));
+        assert_eq!(alg_for_key_type("oct"), Some("A256KW"));
+        assert_eq!(alg_for_key_type("RSA-HSM"), Some("RSA-OAEP-256"));
+        assert_eq!(alg_for_key_type("RSA"), Some("RSA-OAEP-256"));
+        assert_eq!(alg_for_key_type("EC-HSM"), None);
+    }
+
+    #[test]
+    fn sha1_oaep_is_never_used_to_wrap() {
+        assert_eq!(configured_wrap_alg("RSA-OAEP").unwrap(), "RSA-OAEP-256");
+        assert_eq!(configured_wrap_alg("A256KW").unwrap(), "A256KW");
+        assert_eq!(configured_wrap_alg("RSA-OAEP-256").unwrap(), "RSA-OAEP-256");
+        assert!(configured_wrap_alg("RSA1_5").is_err());
+    }
 
     #[test]
     fn token_audience_follows_the_vault_host() {

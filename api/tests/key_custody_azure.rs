@@ -29,6 +29,10 @@ struct Fake {
     wrapped: HashMap<String, (Vec<u8>, String)>,
     /// Bearer tokens Key Vault saw.
     tokens: Vec<String>,
+    /// The key's type `GET /keys/ridm` answers with (empty: `RSA-HSM`).
+    kty: String,
+    /// How many times the key was looked up.
+    key_reads: usize,
 }
 
 type Shared = Arc<Mutex<Fake>>;
@@ -153,12 +157,36 @@ async fn wrap(
     }
 }
 
+async fn key_info(
+    State(fake): State<Shared>,
+    Path(path): Path<String>,
+    Query(q): Query<HashMap<String, String>>,
+    headers: HeaderMap,
+) -> (StatusCode, Json<Value>) {
+    assert_eq!(q["api-version"], "7.4");
+    if !bearer(&fake, &headers) {
+        return (StatusCode::UNAUTHORIZED, Json(json!({})));
+    }
+    let mut fake = fake.lock().unwrap();
+    fake.key_reads += 1;
+    let version = path.split_once('/').map_or("v-current", |(_, v)| v);
+    let kty = if fake.kty.is_empty() {
+        "RSA-HSM".to_string()
+    } else {
+        fake.kty.clone()
+    };
+    (
+        StatusCode::OK,
+        Json(json!({ "key": { "kid": format!("{}/keys/ridm/{version}", fake.base), "kty": kty } })),
+    )
+}
+
 async fn server() -> (String, Shared) {
     let fake: Shared = Arc::default();
     let app = Router::new()
         .route("/{tenant}/oauth2/v2.0/token", post(entra_token))
         .route("/msi/token", get(identity))
-        .route("/keys/{*path}", post(wrap))
+        .route("/keys/{*path}", post(wrap).get(key_info))
         .with_state(fake.clone());
     let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
     let base = format!("http://{}", listener.local_addr().unwrap());
@@ -186,7 +214,7 @@ fn config(base: &str, credential: AzureCredential) -> AzureKeyVaultConfig {
         vault_url: base.parse().unwrap(),
         key: "ridm".into(),
         key_version: None,
-        algorithm: "RSA-OAEP-256".into(),
+        algorithm: Some("RSA-OAEP-256".into()),
         credential,
     }
 }
@@ -308,4 +336,81 @@ async fn a_stored_key_id_elsewhere_never_gets_the_token() {
         .await
         .unwrap_err();
     assert!(matches!(err, ProviderError::Rejected(_)), "{err}");
+}
+
+fn secret_config(base: &str, algorithm: Option<&str>) -> AzureKeyVaultConfig {
+    let mut c = credential(base);
+    c.client_secret = Some(SecretString::new("app-secret".into()));
+    let mut cfg = config(base, c);
+    cfg.algorithm = algorithm.map(str::to_string);
+    cfg
+}
+
+#[tokio::test]
+async fn unset_algorithm_follows_the_key_type_and_is_read_once() {
+    for (kty, alg) in [
+        ("oct-HSM", "A256KW"),
+        ("RSA-HSM", "RSA-OAEP-256"),
+        ("RSA", "RSA-OAEP-256"),
+    ] {
+        let (base, fake) = server().await;
+        fake.lock().unwrap().kty = kty.into();
+        let vault = AzureKeyVault::new(&secret_config(&base, None)).unwrap();
+        for _ in 0..2 {
+            let wrapped = vault.wrap(&[0x44u8; 32], b"").await.unwrap();
+            assert_eq!(
+                wrapped.key_ref,
+                format!("{base}/keys/ridm/v-current#{alg}"),
+                "{kty}"
+            );
+            let back = vault
+                .unwrap(&wrapped.key_ref, &wrapped.wrapped, b"")
+                .await
+                .unwrap();
+            assert_eq!(&*back, &[0x44u8; 32]);
+        }
+        assert_eq!(
+            fake.lock().unwrap().key_reads,
+            1,
+            "{kty}: key type read once"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_key_type_that_cannot_wrap_is_a_configuration_error() {
+    let (base, fake) = server().await;
+    fake.lock().unwrap().kty = "EC-HSM".into();
+    let err = AzureKeyVault::new(&secret_config(&base, None))
+        .unwrap()
+        .wrap(&[0u8; 32], b"")
+        .await
+        .unwrap_err();
+    assert!(matches!(err, ProviderError::Configuration(_)), "{err}");
+}
+
+#[tokio::test]
+async fn sha1_oaep_wraps_with_oaep_256_and_still_unwraps_old_generations() {
+    let (base, fake) = server().await;
+    let vault = AzureKeyVault::new(&secret_config(&base, Some("RSA-OAEP"))).unwrap();
+    let wrapped = vault.wrap(&[0x55u8; 32], b"").await.unwrap();
+    assert!(
+        wrapped.key_ref.ends_with("#RSA-OAEP-256"),
+        "{}",
+        wrapped.key_ref
+    );
+    assert_eq!(
+        fake.lock().unwrap().key_reads,
+        0,
+        "a configured algorithm needs no lookup"
+    );
+    // A generation wrapped with RSA-OAEP by an older release.
+    let id = "old-generation".to_string();
+    fake.lock()
+        .unwrap()
+        .wrapped
+        .insert(id.clone(), (vec![0x66u8; 32], "RSA-OAEP".into()));
+    let old_ref = format!("{base}/keys/ridm/v-old#RSA-OAEP");
+    let back = vault.unwrap(&old_ref, id.as_bytes(), b"").await.unwrap();
+    assert_eq!(&*back, &[0x66u8; 32]);
 }
