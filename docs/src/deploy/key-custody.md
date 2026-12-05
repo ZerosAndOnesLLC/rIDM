@@ -139,7 +139,7 @@ rotation in Cloud KMS is transparent.
 | `AZURE_KEY_VAULT_URL` | required | `https://<name>.vault.azure.net` or `https://<name>.managedhsm.azure.net`. |
 | `AZURE_KEY_VAULT_KEY` | required | The key's name. |
 | `AZURE_KEY_VAULT_KEY_VERSION` | the current version | Pin a version. Each generation records the version it used either way. |
-| `AZURE_KEY_VAULT_ALGORITHM` | `RSA-OAEP-256` | `RSA-OAEP-256` or `RSA-OAEP` for an RSA key; `A256KW`, `A192KW` or `A128KW` for an AES key in a Managed HSM. |
+| `AZURE_KEY_VAULT_ALGORITHM` | from the key's type | Unset: `A256KW` for an AES key in a Managed HSM, `RSA-OAEP-256` for an RSA key (read from Key Vault once). Or set `RSA-OAEP-256`, or `A256KW`, `A192KW`, `A128KW` for an AES key. `RSA-OAEP` (SHA-1) only unwraps older generations; new ones use `RSA-OAEP-256`. |
 | `AZURE_TENANT_ID`, `AZURE_CLIENT_ID` | unset | The application (or a user-assigned managed identity's client id). |
 | `AZURE_FEDERATED_TOKEN_FILE` | unset | Workload identity: the federated token the AKS webhook (or your own projection) provides, re-read on every call. |
 | `AZURE_CLIENT_SECRET` / `AZURE_CLIENT_SECRET_FILE` | unset | A client secret, when there is no federated token. |
@@ -150,6 +150,14 @@ Without tenant and client ids and a federated token or secret, rIDM asks the man
 identity endpoint, then the instance metadata service. The identity needs the
 `wrapKey` and `unwrapKey` key permissions (the *Key Vault Crypto User* role). Creating a
 new key version is transparent as long as the older versions stay enabled.
+
+**Post-quantum:** prefer an AES key in a Managed HSM. AES key wrap is symmetric, so a
+copy of `master_key_generations` stays safe against a future quantum computer. An RSA
+key's wrapped generations do not, and rIDM logs a warning when it wraps with RSA. To move
+from an RSA key: create an AES key (`oct-HSM`) in a Managed HSM, point
+`AZURE_KEY_VAULT_URL`/`AZURE_KEY_VAULT_KEY` at it (keeping access to the old key so older
+generations still unwrap), then run `ridm-api rotate-master-key --new-generation` so rows
+move to a generation wrapped with `A256KW`.
 
 ## Starting a new deployment on a backend
 
