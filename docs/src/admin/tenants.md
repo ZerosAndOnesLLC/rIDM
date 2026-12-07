@@ -285,7 +285,7 @@ https origin, so host them anywhere.
 | Key | Default | Meaning |
 |-----|---------|---------|
 | `default_alg` | `"RS256"` | Algorithm for keys made by rotation: `RS256`, `RS384`, `RS512`, `ES256`, `EdDSA` |
-| `rsa_bits` | `"B2048"` | RSA key size: `B2048`, `B3072`, `B4096` |
+| `rsa_bits` | `"B3072"` | RSA key size for new keys: `B2048`, `B3072`, `B4096` |
 | `rotation_interval_days` | `90` | Rotate the active key automatically after this many days (`0` only on demand) |
 | `retire_overlap_hours` | `24` | How long a retired key stays published so tokens it signed still verify |
 

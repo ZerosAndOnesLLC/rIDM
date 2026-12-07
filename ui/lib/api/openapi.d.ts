@@ -4454,7 +4454,7 @@ export interface components {
              * @default 90
              */
             rotation_interval_days: number;
-            /** @default B2048 */
+            /** @default B3072 */
             rsa_bits: components["schemas"]["RsaBits"];
         };
         /**
@@ -7000,7 +7000,7 @@ export interface components {
              *       "default_alg": "RS256",
              *       "retire_overlap_hours": 24,
              *       "rotation_interval_days": 90,
-             *       "rsa_bits": "B2048"
+             *       "rsa_bits": "B3072"
              *     }
              */
             keys: components["schemas"]["KeyPolicy"];

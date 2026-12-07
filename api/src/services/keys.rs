@@ -572,6 +572,24 @@ mod tests {
     }
 
     #[test]
+    fn rsa_keys_have_the_requested_modulus() {
+        use base64::Engine as _;
+        for bits in [RsaBits::B2048, RsaBits::B3072, RsaBits::B4096] {
+            let k = generate(SigningAlg::RS256, bits).unwrap();
+            let n = URL_SAFE_NO_PAD
+                .decode(k.public_jwk["n"].as_str().unwrap())
+                .unwrap();
+            assert_eq!(n.len() * 8, bits.bits(), "{bits:?}");
+        }
+        let default = KeyPolicy::default();
+        let k = generate(default.default_alg, default.rsa_bits).unwrap();
+        let n = URL_SAFE_NO_PAD
+            .decode(k.public_jwk["n"].as_str().unwrap())
+            .unwrap();
+        assert_eq!(n.len() * 8, 3072, "new keys default to RSA-3072");
+    }
+
+    #[test]
     fn rfc7638_example_thumbprint() {
         // RFC 7638 §3.1 example key and its published thumbprint.
         let jwk = json!({

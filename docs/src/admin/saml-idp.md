@@ -156,7 +156,10 @@ SPs keep their own sessions until those expire. There is no SOAP back-channel lo
 
 The SAML signing keys are not the JWT signing keys. SPs pin the certificate from the
 metadata, often by hand, so these keys never rotate on a timer. The first key (RSA, the
-tenant's key size, a self-signed certificate valid for ten years) is made on first use.
+tenant's key size — 3072 bits by default — and a self-signed certificate valid for three
+years) is made on first use. SPs that check the certificate's validity refuse it once it
+expires, so roll the key over before the `not_after` the console and API show.
+Certificates made before the three-year default (ten years) keep their dates.
 A rollover is three steps, in the console's SAML page or through the API
 (`ridm:keys:write`):
 

@@ -46,7 +46,7 @@ rotation.
 | Setting | Default | Meaning |
 |---------|---------|---------|
 | `default_alg` | `RS256` | algorithm for new keys and for signing: `RS256`, `RS384`, `RS512`, `ES256` or `EdDSA` |
-| `rsa_bits` | `B2048` | RSA modulus for new RSA keys: `B2048`, `B3072` or `B4096` |
+| `rsa_bits` | `B3072` | RSA modulus for new RSA keys: `B2048`, `B3072` or `B4096`. Keys that already exist keep their size; a tenant whose document sets `B2048` keeps making 2048-bit keys until it is changed |
 | `rotation_interval_days` | `90` | rotate the active key when it is this old; `0` turns automatic rotation off |
 | `retire_overlap_hours` | `24` | how long a retired key stays published |
 

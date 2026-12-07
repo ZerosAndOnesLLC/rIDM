@@ -26,9 +26,12 @@ use crate::saml::dsig::Signer;
 use crate::saml::xml::El;
 use crate::state::AppState;
 
-/// Certificates are containers for the key, not trust anchors; SPs that
-/// check validity still get a decade.
-const CERT_YEARS: i32 = 10;
+/// Certificates are containers for the key, not trust anchors, but SPs that
+/// check validity refuse an expired one, so a key is rolled over (see the
+/// module docs) before its certificate's `not_after`. Three years bounds how
+/// long one key signs; certificates made before this was lowered from ten
+/// years keep their dates.
+const CERT_YEARS: i32 = 3;
 const LIST_TTL: Duration = Duration::from_secs(300);
 const SIGNER_L1_TTL: Duration = Duration::from_secs(300);
 const CREATE_LOCK_TTL: Duration = Duration::from_secs(120);
@@ -380,4 +383,22 @@ pub async fn delete(state: &AppState, tenant_id: Uuid, actor: Actor, id: Uuid) -
         },
     ));
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn new_saml_certificates_last_three_years_over_rsa_3072() {
+        let bits = crate::models::KeyPolicy::default().rsa_bits;
+        let generated = crate::services::keys::generate(SigningAlg::RS256, bits).unwrap();
+        let der = cert::self_signed(&generated.private_der, "rIDM test", CERT_YEARS).unwrap();
+        let certificate = Certificate::from_der(der).unwrap();
+        let days = (certificate.not_after - Utc::now()).num_days();
+        // Three years from (at most 3 days before) today; never a decade.
+        assert!((3 * 365 - 4..=3 * 366).contains(&days), "{days} days");
+        let kp = aws_lc_rs::rsa::KeyPair::from_pkcs8(&generated.private_der).unwrap();
+        assert_eq!(kp.public_modulus_len() * 8, 3072);
+    }
 }

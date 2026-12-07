@@ -20,6 +20,7 @@ release renames that heading to the version and date.
 
 ### Security
 
+- **New signing keys default to RSA-3072, and new SAML certificates last three years.** A tenant's key policy now defaults `rsa_bits` to `B3072` (was `B2048`), the size NIST asks of RSA keys used past 2030; the algorithm stays `RS256`, so relying parties need no change, and `B2048` and `B4096` remain selectable. The SAML IdP's self-signed signing certificates, made with the tenant's key size, are now valid for three years instead of ten: roll a SAML key over before its certificate's `not_after` if an SP checks validity. Existing JWT keys and SAML certificates are untouched, rotation keeps its 90-day cycle, and a tenant whose settings already name `B2048` keeps it until changed. ID token encryption has no default algorithm: a client chooses `RSA-OAEP-256` or `RSA-OAEP` itself, and `RSA-OAEP` stays for existing relying parties.
 - **Azure Key Vault picks a quantum-safe key wrap when it can.** With `AZURE_KEY_VAULT_ALGORITHM` unset, rIDM reads the key's type once and wraps master-key generations with `A256KW` for an AES key in a Managed HSM, or `RSA-OAEP-256` for an RSA key (logging that RSA-wrapped generations could be unwrapped from a stored copy by a future quantum computer). `RSA-OAEP` (SHA-1) is no longer used to wrap: a configured `RSA-OAEP` wraps new generations with `RSA-OAEP-256` and still unwraps older ones. See *Key custody* for moving an RSA deployment onto a Managed HSM AES key.
 
 ## [0.5.1] - 2026-11-17
