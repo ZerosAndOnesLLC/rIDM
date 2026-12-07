@@ -103,7 +103,7 @@ aws-smithy-http-client = { version = "=1.5.3", default-features = false }
 
 # Serde / types
 serde = { version = "=1.0.229", features = ["derive"] }
-serde_json = "=1.0.154"
+serde_json = "=1.0.157"
 csv = "=1.4.0"
 uuid = { version = "=1.29.3", features = ["v4", "v7", "serde"] }
 chrono = { version = "=0.4.45", features = ["serde"] }
