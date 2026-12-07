@@ -24507,7 +24507,7 @@
           },
           "rsa_bits": {
             "$ref": "#/components/schemas/RsaBits",
-            "default": "B2048"
+            "default": "B3072"
           }
         }
       },
@@ -30816,7 +30816,7 @@
               "default_alg": "RS256",
               "retire_overlap_hours": 24,
               "rotation_interval_days": 90,
-              "rsa_bits": "B2048"
+              "rsa_bits": "B3072"
             }
           },
           "locale": {

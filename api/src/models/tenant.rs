@@ -567,7 +567,10 @@ impl Default for KeyPolicy {
     fn default() -> Self {
         Self {
             default_alg: crate::models::SigningAlg::RS256,
-            rsa_bits: crate::models::RsaBits::B2048,
+            // RS256 keeps every relying party working; 3072 bits is the
+            // NIST floor for keys used past 2030 (SP 800-57). Keys that
+            // already exist keep their size.
+            rsa_bits: crate::models::RsaBits::B3072,
             rotation_interval_days: 90,
             retire_overlap_hours: 24,
         }
@@ -752,6 +755,20 @@ mod tests {
         assert_eq!(s.mfa, MfaPolicy::Off);
         assert_eq!(s.mfa_methods, MfaMethods::default());
         assert!(s.mfa_methods.totp && !s.mfa_methods.email_otp && !s.mfa_methods.sms_otp);
+    }
+
+    #[test]
+    fn new_tenants_sign_with_rs256_over_rsa_3072() {
+        let k = KeyPolicy::default();
+        assert_eq!(k.default_alg, crate::models::SigningAlg::RS256);
+        assert_eq!(k.rsa_bits, crate::models::RsaBits::B3072);
+        assert_eq!(k.rotation_interval_days, 90);
+        // A tenant that chose a size keeps it; every size stays selectable.
+        for (doc, bits) in [("B2048", 2048), ("B3072", 3072), ("B4096", 4096)] {
+            let k: KeyPolicy =
+                serde_json::from_str(&format!(r#"{{"rsa_bits": "{doc}"}}"#)).unwrap();
+            assert_eq!(k.rsa_bits.bits(), bits);
+        }
     }
 
     #[test]

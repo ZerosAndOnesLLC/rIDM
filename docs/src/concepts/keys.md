@@ -18,7 +18,7 @@ algorithm and rotation schedule. The tenant's `settings.keys` policy decides:
 | Setting | Default | Meaning |
 |---------|---------|---------|
 | `default_alg` | `RS256` | algorithm for new keys: `RS256`, `RS384`, `RS512`, `ES256` or `EdDSA` (Ed25519) |
-| `rsa_bits` | 2048 | modulus size for new RSA keys: 2048, 3072 or 4096 |
+| `rsa_bits` | 3072 | modulus size for new RSA keys: 2048, 3072 or 4096 (existing keys keep theirs) |
 | `rotation_interval_days` | 90 | rotate the active key once it is this old (0 = never automatically) |
 | `retire_overlap_hours` | 24 | how long a replaced key stays published |
 
