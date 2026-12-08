@@ -29,14 +29,14 @@ axum-server = { version = "=0.9.2", features = ["tls-rustls"] }
 tower = "=0.5.3"
 tower-http = { version = "=0.7.1", features = ["cors", "trace", "compression-gzip", "compression-br", "set-header", "fs"] }
 tower_governor = "=0.8.0"
-http = "=1.5.0"
+http = "=1.6.0"
 tokio = { version = "=1.54.1", features = ["full"] }
 
 # Storage
 sqlx = { version = "=0.9.1", default-features = false, features = ["runtime-tokio", "tls-rustls-aws-lc-rs", "postgres", "uuid", "chrono", "json", "migrate", "macros"] }
 deadpool = { version = "=0.13.1", default-features = false, features = ["managed", "rt_tokio_1"] }
 deadpool-redis = { version = "=0.23.1", features = ["rt_tokio_1", "cluster", "sentinel"] }
-redis = { version = "=1.8.3", features = ["tokio-rustls-comp", "script", "cluster-async", "sentinel"] }
+redis = { version = "=1.8.4", features = ["tokio-rustls-comp", "script", "cluster-async", "sentinel"] }
 # In-process (L1) cache: size-bounded, per-entry TTL.
 moka = { version = "=0.12.16", features = ["sync"] }
 
@@ -60,7 +60,7 @@ chacha20poly1305 = "=0.11.0"
 sha2 = "=0.11.3"
 hmac = "=0.13.0"
 rand = "=0.10.4"
-rustls = { version = "=0.23.46", default-features = false, features = ["aws-lc-rs", "std", "tls12"] }
+rustls = { version = "=0.23.48", default-features = false, features = ["aws-lc-rs", "std", "tls12"] }
 tokio-rustls = { version = "=0.26.6", default-features = false, features = ["aws_lc_rs", "tls12"] }
 rustls-platform-verifier = "=0.7.1"
 # JWE (RSA-OAEP + AES-GCM) for encrypted ID tokens; same backend jsonwebtoken/rustls use.
@@ -74,13 +74,13 @@ hex = "=0.4.3"
 # X.509 reader (SP certificates), and raw DEFLATE
 # for the HTTP-Redirect binding. XML-DSig and XML-Enc are rIDM's own code.
 roxmltree = { version = "=0.21.2", default-features = false, features = ["std", "positions"] }
-rcgen = { version = "=0.14.10", default-features = false, features = ["aws_lc_rs", "pem"] }
+rcgen = { version = "=0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }
 x509-parser = "=0.18.1"
 flate2 = "=1.1.11"
 
 # Outbound
 reqwest = { version = "=0.13.5", default-features = false, features = ["json", "rustls", "form"] }
-lettre = { version = "=0.11.24", default-features = false, features = ["tokio1", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier", "smtp-transport", "builder", "pool"] }
+lettre = { version = "=0.11.25", default-features = false, features = ["tokio1", "tokio1-rustls", "aws-lc-rs", "rustls-platform-verifier", "smtp-transport", "builder", "pool"] }
 handlebars = "=6.4.4"
 # DNS, for organization domain verification (TXT lookups only).
 hickory-resolver = { version = "=0.26.4", default-features = false, features = ["tokio", "system-config"] }
@@ -89,7 +89,7 @@ hickory-resolver = { version = "=0.26.4", default-features = false, features = [
 ldap3 = { version = "=0.12.1", default-features = false, features = ["tls-rustls-aws-lc-rs"] }
 # Tests only: an independent implementation of the RFC 3962 Kerberos AES
 # types, which ridm-api's own (on aws-lc-rs) are checked against.
-picky-krb = "=0.13.1"
+picky-krb = "=0.13.2"
 # Key custody (the `hsm-pkcs11` and `kms-aws` features of ridm-api): the master
 # key's data keys wrapped by an HSM or AWS KMS. Off in the default build. The
 # AWS crates' default `rustls` feature is the legacy hyper 0.14 / ring stack;
@@ -111,7 +111,7 @@ thiserror = "=2.0.21"
 validator = { version = "=0.21.0", features = ["derive"] }
 regex = "=1.13.2"
 url = { version = "=2.5.9", features = ["serde"] }
-ipnet = { version = "=2.12.2", features = ["serde"] }
+ipnet = { version = "=2.12.3", features = ["serde"] }
 # Geo-IP lookups for risk-based adaptive authentication; reads a MaxMind DB
 # file the deployment supplies (no data is bundled). Default features only:
 # the file is read into memory rather than memory-mapped.
@@ -125,8 +125,8 @@ dotenvy = "=0.15.7"
 rpassword = "=7.5.5"
 tracing = "=0.1.44"
 tracing-subscriber = { version = "=0.3.23", features = ["env-filter", "json"] }
-metrics = "=0.24.6"
-metrics-exporter-prometheus = { version = "=0.18.3", default-features = false }
+metrics = "=0.25.1"
+metrics-exporter-prometheus = { version = "=0.19.0", default-features = false }
 opentelemetry = "=0.33.1"
 opentelemetry_sdk = { version = "=0.33.1", features = ["rt-tokio"] }
 opentelemetry-otlp = { version = "=0.33.1", default-features = false, features = ["trace", "http-proto", "reqwest-client", "reqwest-rustls"] }

@@ -78,7 +78,7 @@ All versions are the latest **stable** release as of the date above. Verified by
 | tokio | 1.54.1 | `full` |
 | sqlx | 0.9.1 | `runtime-tokio`, `tls-rustls-ring`, `postgres`, `uuid`, `chrono`, `json`, `migrate` |
 | deadpool-redis | 0.23.1 | `rt_tokio_1` |
-| redis | 1.8.3 | `tokio-rustls-comp`, `script` — 1.8's connection futures are large, so the pool checkout (`cache::pool::Backend::get`) is boxed; without that, `saml_upstream` overflowed the 2 MiB test-thread stack (debug build) |
+| redis | 1.8.4 | `tokio-rustls-comp`, `script` — 1.8's connection futures are large, so the pool checkout (`cache::pool::Backend::get`) is boxed; without that, `saml_upstream` overflowed the 2 MiB test-thread stack (debug build) |
 | jsonwebtoken | 12.0.0 | `aws_lc_rs` — constant-time RSA; avoids RUSTSEC-2023-0071 exposure |
 | rsa | 0.9.10 | `pem` — 0.10 is still RC, do not use |
 | p256 | 0.14.0 | `ecdsa`, `pem` |
@@ -94,9 +94,9 @@ All versions are the latest **stable** release as of the date above. Verified by
 | chacha20poly1305 | 0.11.0 | |
 | sha2 | 0.11.2 | |
 | rand | 0.10.4 | |
-| rustls | 0.23.46 | `aws-lc-rs` — 0.24 is still dev, do not use |
+| rustls | 0.23.48 | `aws-lc-rs` — 0.24 is still dev, do not use |
 | reqwest | 0.13.5 | default-features off; `json`, `rustls`, `form` |
-| lettre | 0.11.24 | default-features off; `tokio1`, `tokio1-rustls`, `aws-lc-rs`, `rustls-platform-verifier`, `smtp-transport`, `builder` |
+| lettre | 0.11.25 | default-features off; `tokio1`, `tokio1-rustls`, `aws-lc-rs`, `rustls-platform-verifier`, `smtp-transport`, `builder` |
 | handlebars | 6.4.4 | |
 | serde | 1.0.229 | `derive` |
 | serde_json | 1.0.154 | |
@@ -107,7 +107,7 @@ All versions are the latest **stable** release as of the date above. Verified by
 | dotenvy | 0.15.7 | |
 | tracing | 0.1.44 | |
 | tracing-subscriber | 0.3.23 | `env-filter`, `json` |
-| metrics-exporter-prometheus | 0.18.3 | |
+| metrics-exporter-prometheus | 0.19.0 | |
 | utoipa | 6.0.0 | `axum_extras`, `uuid`, `chrono` |
 | utoipa-axum | 0.3.0 | |
 | utoipa-swagger-ui | 10.0.2 | `axum` |
@@ -121,13 +121,13 @@ All versions are the latest **stable** release as of the date above. Verified by
 
 | Package | Version | Notes |
 |---------|---------|-------|
-| next | 16.4.6 | `output: 'export'`, `trailingSlash: true` |
+| next | 16.5.1 | `output: 'export'`, `trailingSlash: true` |
 | react / react-dom | 19.3.1 | |
 | typescript | 7.0.2 | side by side with 6.0, as the TS 7 announcement recommends: `@typescript/native` is `npm:typescript@7.0.2` (its `tsc` runs `npm run typecheck`), and `typescript` is `npm:@typescript/typescript6@6.0.2` because TS 7 ships no compiler API and typescript-eslint and `next build` need one. Drop the alias when typescript-eslint supports TS 7 (typescript-eslint#10940) |
-| eslint | 10.15.0 | eslint-config-next 16.4.6 runs on it (react, jsx-a11y and next rules all fire), although npm still warns that eslint-plugin-import, jsx-a11y and react declare peers up to 9 |
-| eslint-config-next | 16.4.6 | |
+| eslint | 10.16.0 | eslint-config-next 16.5.1 runs on it (react, jsx-a11y and next rules all fire), although npm still warns that eslint-plugin-import, jsx-a11y and react declare peers up to 9 |
+| eslint-config-next | 16.5.1 | |
 | tailwindcss / @tailwindcss/postcss | 4.3.5 | |
-| @radix-ui/react-dialog | 1.3.1 | plus select 2.4.1, and other primitives at their current 1.x/2.x |
+| @radix-ui/react-dialog | 1.3.4 | plus select 2.4.4, and other primitives at their current 1.x/2.x |
 | lucide-react | 1.80.0 | |
 | @tanstack/react-query | 5.108.4 | |
 | @tanstack/react-table | 9.2.4 | |
