@@ -209,6 +209,10 @@ and [`CHANGELOG.md`](CHANGELOG.md). The roadmap is in [`working-plan.md`](workin
   examples, OpenID conformance) must pass before the images, chart and binaries are
   built, signed and uploaded to that release. See
   [CONTRIBUTING.md](CONTRIBUTING.md#cutting-a-release).
+- **Discord announcement**: once the upload finishes for a stable release, `release` calls
+  `discord-release.yml`, which posts the changes since the previous stable release to
+  Discord. Pre-releases aren't announced. The webhook is the `DISCORD_RELEASE_WEBHOOK`
+  repo secret. To re-announce a release, run `discord-release.yml` manually with its tag.
 - **Runners:** everything a pull request or release triggers runs on GitHub-hosted
   runners (`ubuntu-latest`/`ubuntu-24.04`, and `ubuntu-24.04-arm` for the native arm64
   builds), so a fork's code never reaches a self-hosted machine. Only the weekly
